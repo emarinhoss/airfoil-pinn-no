@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:Arial,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#0b0b0b}h1,h2,h3{line-height:1.2}table{border-collapse:collapse}td,th{border:1px solid #c3c2b7;padding:0.3rem 0.6rem;text-align:left}details{margin:0.5rem 0}.record{color:#52514e}</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<h1>Study guide</h1>
+<p>This page is generated from the outline and the records. Do not edit it.</p>
+<nav aria-label="Contents"><ol>
+<li><a href="#part-a">The study and its scorer</a></li>
+<li><a href="#part-b">The methods</a></li>
+<li><a href="#part-c">The resolution transfer</a></li>
+<li><a href="#part-d">The drag offset</a></li>
+<li><a href="#plan">Run-through plan</a></li>
+<li><a href="#references">References</a></li>
+</ol></nav>
+<section id="part-a">
+<h2>The study and its scorer</h2>
+<article id="entry-1">
+<h3>1. The floor</h3>
+<p><strong>Definition.</strong> The floor is the error of SU2 itself on the 256x97 grid, scored against SU2 on the 512x193 grid. It sets the best error that a method trained on 256x97 data can expect. The study gives every error as a multiple of the floor.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(r = \dfrac{e_{\mathrm{method}}}{e_{\mathrm{floor}}}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(e_method\)</td><td>near-field error of a method on a test group</td><td><code>near_field_rel_l2_mean</code></td></tr>
+<tr><td>\(e_floor\)</td><td>near-field error of SU2 on the same group</td><td><code>floor_mean</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 4, 6.</p>
+<p class="record"><strong>Record.</strong> the head-to-head scores record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Why show errors as multiples of the floor?</strong></p>
+<p>The floor is the error that comes from the grid alone. A multiple of 1.0x means the method is as good as SU2 on the same grid. The floor is 0.0080 in range on subcritical cases.</p>
+</details>
+</article>
+<article id="entry-2">
+<h3>2. The near-field error</h3>
+<p><strong>Definition.</strong> The near-field error compares the flow state of a method with the truth at the nodes close to the airfoil. It subtracts the free stream from both states. Each node counts with the area of its cell.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(e = \sqrt{\frac{\sum_i a_i \,\Vert q_i - q^{\mathrm{t}}_i \Vert^2}{\sum_i a_i \,\Vert q^{\mathrm{t}}_i - q_\infty \Vert^2}}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(a_i\)</td><td>area of the cell at node i</td><td><code>node_areas</code></td></tr>
+<tr><td>\(q_i\)</td><td>state of the method at node i</td><td><code>pred_q</code></td></tr>
+<tr><td>\(q^{\mathrm{t}}_i\)</td><td>true state at node i</td><td><code>true_q</code></td></tr>
+<tr><td>\(q_\infty\)</td><td>free-stream state</td><td><code>freestream_q</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 4, 18.</p>
+<p class="record"><strong>Record.</strong> the head-to-head scores record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>What does a value of one mean?</strong></p>
+<p>The error is as large as the flow disturbance itself. The FNO scores 0.0169 on in-range subcritical cases.</p>
+</details>
+</article>
+<article id="entry-3">
+<h3>3. Break-even</h3>
+<p><strong>Definition.</strong> The break-even is the number of new cases at which a trained model costs less than solving each case with SU2. The model has a fixed cost and a small cost for each case.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(n^{*} = \frac{F}{c_{\mathrm{SU2}} - c_{\mathrm{model}}}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(F\)</td><td>fixed cost: the training campaign, the model search and the final training</td><td><code>fixed</code></td></tr>
+<tr><td>\(c_SU2\)</td><td>CPU time of one SU2 case</td><td><code>per_cpu</code></td></tr>
+<tr><td>\(c_model\)</td><td>cost of one answer from the trained model</td><td><code>per</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 7, 23.</p>
+<p class="record"><strong>Record.</strong> the cost record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>When does the FNO repay its training?</strong></p>
+<p>After 1,126 new cases. The fixed cost is 66 hours, and the training campaign is most of it. POD breaks even after 1,094 cases.</p>
+<p><strong>Why does the PINN cost ratio change with the time basis?</strong></p>
+<p>The PINN trains on a GPU and then on a CPU. The ratio to SU2 is 88.5x on wall time and 174x on CPU time.</p>
+</details>
+</article>
+</section>
+<section id="part-b">
+<h2>The methods</h2>
+<article id="entry-4">
+<h3>4. The Fourier neural operator</h3>
+<p><strong>Definition.</strong> An FNO learns a map from the inputs on a grid to the flow field on the same grid. Each layer transforms the field, multiplies a few low modes by learned weights, transforms back and adds a pointwise linear path.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(v_{l+1} = \sigma\left( W v_l + \mathcal{F}^{-1}\left( R \cdot \mathcal{F} v_l \right) \right)\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(v_l\)</td><td>field after layer l</td><td><code>h</code></td></tr>
+<tr><td>\(W\)</td><td>pointwise linear path</td><td><code>pointwise</code></td></tr>
+<tr><td>\(R\)</td><td>learned weights on the retained modes</td><td><code>spectral</code></td></tr>
+<tr><td>\(\mathcal{F}\)</td><td>Fourier transform</td><td><code>rfft2</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 2, 17.</p>
+<p class="record"><strong>Record.</strong> the head-to-head scores record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Why does the radial direction need padding?</strong></p>
+<p>The field is not periodic from the wall to the outer boundary. Without padding the transform wraps the outer boundary onto the wall.</p>
+<p><strong>How good is the FNO?</strong></p>
+<p>In range it scores 2.1x times the floor on subcritical cases and 1.6x times on supercritical cases. In extrapolation it scores 3.4x times.</p>
+</details>
+</article>
+<article id="entry-5">
+<h3>5. The POD baseline</h3>
+<p><strong>Definition.</strong> POD builds a linear basis from the training fields. A radial basis function interpolates the weight of each mode over the inputs. It is a strong linear baseline.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(u(\mu) \approx \sum_k a_k(\mu)\,\phi_k\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(\phi_k\)</td><td>POD mode k</td><td><code>basis</code></td></tr>
+<tr><td>\(a_k(\mu)\)</td><td>weight of mode k at inputs mu</td><td><code>predict</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 2, 6.</p>
+<p class="record"><strong>Record.</strong> the linear model record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Where does POD lose to the FNO?</strong></p>
+<p>On supercritical cases with shocks. POD scores 6.1x times the floor and the FNO scores 1.6x times.</p>
+</details>
+</article>
+<article id="entry-6">
+<h3>6. The physics-informed network</h3>
+<p><strong>Definition.</strong> A PINN learns one case from the equations alone. The loss has the residual of the equations and the boundary conditions. It trains again for each case.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(\mathcal{L} = \mathcal{L}_{\mathrm{residual}} + \lambda\,\mathcal{L}_{\mathrm{boundary}}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(\mathcal{L}_{\mathrm{residual}}\)</td><td>residual of the equations at sample points</td><td><code>residual</code></td></tr>
+<tr><td>\(\lambda\)</td><td>weight of the boundary term</td><td><code>weights</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 9, 22.</p>
+<p class="record"><strong>Record.</strong> the head-to-head scores record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Why did the PINN fail?</strong></p>
+<p>Lift is too low on 5 of 6 showcase cases. The first PINN converged to fluid at rest. The stage five rebuild ended in a uniform flow field, with a Cp error of 5.2 %.</p>
+</details>
+</article>
+</section>
+<section id="part-c">
+<h2>The resolution transfer</h2>
+<article id="entry-7">
+<h3>7. The radial padding rule</h3>
+<p><strong>Definition.</strong> The FNO adds P zero rows to the radial direction before each Fourier transform. A rule gives P for each grid size. Two rules exist. The first keeps the padded span the same. The second keeps the Fourier period the same.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(P(N_J) = \frac{N_J - 1}{6}\)</li>
+<li>\(P(N_J) = \mathrm{round}\left(\frac{3\,(N_J - 1)}{16}\right) - 1\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(N_J\)</td><td>radial size of the grid</td><td><code>nj</code></td></tr>
+<tr><td>\(P\)</td><td>number of padding rows</td><td><code>radial_pad</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 11, 16.</p>
+<p class="record"><strong>Record.</strong> the re-prediction record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Which rule does the design use now?</strong></p>
+<p>The first rule. It gives 16 rows on the 256x97 grid. The second rule gave 17 rows.</p>
+<p><strong>Did you train the models again?</strong></p>
+<p>No. Both rules use the same number of rows on the training grid. I re-evaluated the trained models with the new rule.</p>
+</details>
+</article>
+<article id="entry-8">
+<h3>8. The transfer error</h3>
+<p><strong>Definition.</strong> The transfer error is the difference between the answer on the fine grid, at the nodes that both grids share, and the answer on the coarse training grid.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(\varepsilon = \frac{\Vert\, u_{\mathrm{fine}} - u_{\mathrm{coarse}}\, \Vert}{\Vert\, u_{\mathrm{coarse}}\, \Vert}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(u_fine\)</td><td>answer on 256x97, sampled at every second node</td><td><code>q_fine</code></td></tr>
+<tr><td>\(u_coarse\)</td><td>answer on 128x49</td><td><code>q_coarse</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slides 10, 11.</p>
+<p class="record"><strong>Record.</strong> the neural operator training record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>How large is the transfer error?</strong></p>
+<p>It was 0.035 with the old rule and is 0.021 with the new rule. The sweep minimum lies at 16 rows.</p>
+<p><strong>Does training create the minimum?</strong></p>
+<p>No. An untrained network has its minimum at 16.28 rows.</p>
+</details>
+</article>
+</section>
+<section id="part-d">
+<h2>The drag offset</h2>
+<article id="entry-9">
+<h3>9. The drag offset</h3>
+<p><strong>Definition.</strong> The drag offset is the drag on the fine grid minus the drag of the same model on its own coarse grid. It needs no truth. It is nearly linear in the number of padding rows.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(\Delta C_D = C_D^{\mathrm{fine}} - C_D^{\mathrm{coarse}}\)</li>
+<li>\(\Delta C_D(P) \approx a + b\,P,\qquad P^{*} = -\dfrac{a}{b}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(P\)</td><td>number of padding rows</td><td><code>rows</code></td></tr>
+<tr><td>\(b\)</td><td>slope in counts per row</td><td><code>slope_counts_per_row</code></td></tr>
+<tr><td>\(P*\)</td><td>row count where the offset is zero</td><td><code>crossing_rows</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slide 12.</p>
+<p class="record"><strong>Record.</strong> the drag offset record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>Why can no row count remove the offset?</strong></p>
+<p>The offset crosses zero at 16.53 rows on validation cases and 16.52 rows on test cases. Both lie between two whole numbers.</p>
+<p><strong>What is the median drag error on the test cases?</strong></p>
+<p>It is 15 counts with 17 rows and -17 counts with 16 rows. The own-grid median is -0.2 counts.</p>
+</details>
+</article>
+<article id="entry-10">
+<h3>10. Where the change acts</h3>
+<p><strong>Definition.</strong> The change in wall pressure from one padding row concentrates at the leading and trailing edges. It follows the radial pressure gradient of the network at the wall. One reading is a small radial shift of the field.</p>
+<p><strong>Key relations.</strong></p>
+<ul>
+<li>\(\delta q \approx b\,\dfrac{\partial q}{\partial j}\)</li>
+</ul>
+<table><thead><tr><th>Variable</th><th>Meaning</th><th>Code name</th></tr></thead><tbody>
+<tr><td>\(\delta q\)</td><td>change of a flow variable between the two row counts</td><td><code>delta</code></td></tr>
+<tr><td>\(b\)</td><td>shift in rows, the same for every variable if the reading holds</td><td><code>shift_fit</code></td></tr>
+</tbody></table>
+<p><strong>In the talk.</strong> Slide 13.</p>
+<p class="record"><strong>Record.</strong> the edge location record.</p>
+<details><summary>Interview questions</summary>
+<p><strong>How much of the change sits at the edges?</strong></p>
+<p>The edge regions hold 29 % of the wall nodes and 75 % of the change.</p>
+<p><strong>Is the radial shift confirmed?</strong></p>
+<p>The fitted shift for pressure is PENDING. R squared is PENDING. The word PENDING means the record does not exist yet.</p>
+</details>
+</article>
+</section>
+<section id="plan">
+<h2>Run-through plan</h2>
+<table><thead><tr><th>Part</th><th>Slides</th><th>Minutes</th><th>What to say first</th></tr></thead><tbody>
+<tr><td>The study and its scorer</td><td>Slides 2, 3, 4, 5</td><td>8</td><td>Say first: four methods, one scorer, and every error as a multiple of the floor.</td></tr>
+<tr><td>The results</td><td>Slides 6, 7, 8, 9</td><td>9</td><td>Say first: the FNO is level with POD on easy cases, and the break-even is 1,126 cases.</td></tr>
+<tr><td>The padding story</td><td>Slides 10, 11, 12, 13</td><td>10</td><td>Say first: one padding row moved the transfer error from 0.035 to 0.021.</td></tr>
+<tr><td>The close</td><td>Slide 14</td><td>2</td><td>Say first: test every change of resolution, and open a backup only when asked.</td></tr>
+</tbody></table>
+</section>
+<section id="references">
+<h2>References</h2>
+<ol>
+<li>Z. Li, N. Kovachki, K. Azizzadenesheli, B. Liu, K. Bhattacharya, A. Stuart and A. Anandkumar. Fourier neural operator for parametric partial differential equations. International Conference on Learning Representations, 2021.</li>
+<li>M. Raissi, P. Perdikaris and G. E. Karniadakis. Physics-informed neural networks: a deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations. Journal of Computational Physics, 378:686-707, 2019.</li>
+<li>T. D. Economon, F. Palacios, S. R. Copeland, T. W. Lukaczyk and J. J. Alonso. SU2: an open-source suite for multiphysics simulation and design. AIAA Journal, 54(3):828-846, 2016.</li>
+<li>L. Sirovich. Turbulence and the dynamics of coherent structures. Quarterly of Applied Mathematics, 45(3):561-571, 1987.</li>
+<li>S. Wassing, S. Langer and P. Bekemeyer. Physics-informed neural networks for transonic flows around an airfoil. arXiv:2408.17364, 2025.</li>
+<li>J. C. Vassberg and A. Jameson. In pursuit of grid convergence for two-dimensional Euler solutions. Journal of Aircraft, 47(4):1152-1166, 2010.</li>
+</ol>
+</section>
+</body>
+</html>
